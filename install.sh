@@ -4,7 +4,7 @@ set -Eeuo pipefail
 export LANG=C
 export LC_ALL=C
 
-PORT="${PORT:-8899}"
+PORT="${PORT:-59999}"
 OUT="/tmp/goaccess-report-$(date +%Y%m%d_%H%M%S)"
 TMP="/tmp/goaccess-once-$$"
 mkdir -p "$OUT" "$TMP"
