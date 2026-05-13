@@ -430,7 +430,6 @@ def summary(path):
                 if not m:
                     continue
 
-                # 注意：这里需要全量信息，所以必须用正则。但在之前高速切割步骤中已被极简处理。
                 dt = parse_dt(raw)
                 if dt:
                     if first_dt is None or dt < first_dt:
@@ -704,7 +703,8 @@ make_section() {
 
   cat >> "$INDEX" <<HTML
 <hr>
-<h3>$label <small>($range_text)</small></h3>
+<details open class='time-group'>
+<summary><div><h3>$label <small>($range_text)</small></h3></div></summary>
 <div class='advice'>续费建议：${advice:-无数据}</div>
 <p>${reason:-}</p>
 <p><small>实际日志覆盖：${first:-} ~ ${last:-}</small></p>
@@ -742,7 +742,7 @@ PY
 $go_link
 
 <details>
-<summary>展开中文明细</summary>
+<summary><div>展开中文明细</div></summary>
 
 <h4>访问最多 URL</h4>
 <ul>
@@ -766,6 +766,7 @@ HTML
   json_list_file "$jsonfile" status >> "$INDEX"
 
   echo "</ul></details>" >> "$INDEX"
+  echo "</details>" >> "$INDEX"
 }
 
 mapfile -t LOGS < <(detect_logs)
@@ -788,30 +789,33 @@ cat > "$INDEX" <<HTML
 body{margin:0;background:#0f172a;color:#e5e7eb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial;padding:16px}
 h1{font-size:25px}
 h2{font-size:22px;margin:bottom:6px}
-h3{margin-top:20px}
+h3{margin-top:0px}
 .card{background:#111827;border:1px solid #334155;border-radius:18px;padding:16px;margin:16px 0}
 .btn{display:block;background:#1e293b;color:#38bdf8;text-decoration:none;padding:13px;border-radius:12px;margin:10px 0;font-size:17px}
 small{color:#94a3b8;word-break:break-all}
 .badge{display:inline-block;background:#172554;color:#bfdbfe;padding:5px 10px;border-radius:999px;margin:5px 5px 8px 0}
 .advice{display:inline-block;background:#422006;color:#fde68a;padding:6px 12px;border-radius:999px;margin:8px 0}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
-/* 增加 min-width:0 配合 flex/grid 防溢出，优化数字折行 */
 .grid div{background:#020617;border-radius:12px;padding:12px;min-width:0;overflow-wrap:break-word;}
 .grid b{display:block;color:#38bdf8;font-size:clamp(16px,4.5vw,23px);line-height:1.2;margin-bottom:4px;word-break:break-all;}
 .grid span{color:#94a3b8}
 .risk span{display:inline-block;background:#3f1d1d;color:#fecaca;padding:5px 10px;border-radius:999px;margin:4px}
-details{margin-top:12px}
 li{line-height:1.75;word-break:break-all}
 hr{border:0;border-top:1px solid #334155;margin:18px 0}
-/* 域名面板折叠控制样式 */
-details.domain-group > summary { cursor:pointer; list-style:none; outline:none; padding-bottom:10px; }
-details.domain-group > summary::-webkit-details-marker { display:none; }
-details.domain-group > summary h2 { display:inline-block; margin-bottom:0; }
+
+/* 全局可折叠面板样式优化，带状态指示器 */
+details > summary { cursor:pointer; list-style:none; outline:none; display:flex; align-items:flex-start; gap:8px; user-select:none; padding:4px 0; margin-bottom:8px;}
+details > summary::-webkit-details-marker { display:none; }
+details > summary::before { content:'▶'; color:#38bdf8; transition:transform 0.2s ease; font-size:15px; flex-shrink:0; display:inline-block; margin-top:4px; }
+details[open] > summary::before { transform:rotate(90deg); }
+details > summary:hover { opacity: 0.8; }
+details > summary > div { flex-grow:1; }
+details > summary h2, details > summary h3 { margin:0; display:inline-block; vertical-align:middle; }
 </style>
 </head>
 <body>
 <h1>域名访问详细报告</h1>
-<p>模式：$RANGE_CHOICE。1天/7天/30天都以日志中最新一条时间为基准。默认展开所有域名。</p>
+<p>模式：$RANGE_CHOICE。1天/7天/30天都以日志中最新一条时间为基准。默认全部展开，点击标题栏折叠。</p>
 HTML
 
 for log in "${LOGS[@]}"; do
@@ -825,8 +829,8 @@ for log in "${LOGS[@]}"; do
   echo
   echo "处理：$domain ← $log"
 
-  # 为域名卡片加入折叠/展开结构（默认 open）
-  echo "<div class='card'><details open class='domain-group'><summary><h2>$domain</h2><br><small>$log</small></summary>" >> "$INDEX"
+  # 为域名卡片加入带图标的展开层（默认 open）
+  echo "<div class='card'><details open class='domain-group'><summary><div><h2>$domain</h2><br><small>$log</small></div></summary>" >> "$INDEX"
 
   if [[ "$domain" == "shared-access" || "$domain" == *,* ]]; then
     echo "<span class='badge'>共享日志：如果日志格式没有 Host，只能参考，不能精确拆分域名</span>" >> "$INDEX"
@@ -925,4 +929,3 @@ if [[ "$NEED_REMOVE" == "1" ]]; then
     dnf remove -y goaccess || true
   fi
 fi
-EOF
